@@ -2,20 +2,31 @@ name: nightly-schedule
 
 on:
   schedule:
-    - cron: "0 11 * * *"   # UTC 11:00 = 北京时间 19:00（GitHub 可能延迟几分钟）
-  workflow_dispatch:        # 允许在网页上手动点一下运行
+    - cron: "0 11 * * *"   # UTC 11:00 = 北京时间 19:00（GitHub 高峰期可能延迟几分钟到半小时）
+  workflow_dispatch:        # 允许在 Actions 页面手动运行
+    inputs:
+      dry_run:
+        description: "只预览，不写飞书、不同步日历"
+        type: boolean
+        default: false
+
+concurrency:
+  group: nightly-schedule
+  cancel-in-progress: false
 
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python scheduler.py
+      - run: python scheduler.py ${{ inputs.dry_run && '--dry-run' || '' }}
         env:
+          # ---- 密钥：放在 Settings → Secrets and variables → Actions → Secrets ----
           FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
           FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
           BITABLE_APP_TOKEN: ${{ secrets.BITABLE_APP_TOKEN }}
@@ -27,4 +38,26 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
           APPLE_CALENDAR_NAME: ${{ secrets.APPLE_CALENDAR_NAME }}
+          # ---- 普通配置：放在 Variables 标签页，没填的会用代码里的默认值 ----
+          AI_TIMEOUT: ${{ vars.AI_TIMEOUT }}
+          APPLE_SKIP_TYPES: ${{ vars.APPLE_SKIP_TYPES }}
+          DAYS_AHEAD: ${{ vars.DAYS_AHEAD }}
+          HAS_INTERNSHIP: ${{ vars.HAS_INTERNSHIP }}
           SLEEP_PLAN_START: ${{ vars.SLEEP_PLAN_START }}
+          BEDTIME_INITIAL: ${{ vars.BEDTIME_INITIAL }}
+          WEEKDAY_FOCUS_START: ${{ vars.WEEKDAY_FOCUS_START }}
+          WEEKEND_FOCUS_START: ${{ vars.WEEKEND_FOCUS_START }}
+          WEEKDAY_CAP: ${{ vars.WEEKDAY_CAP }}
+          WEEKEND_CAP: ${{ vars.WEEKEND_CAP }}
+          FRENCH_START_LESSON: ${{ vars.FRENCH_START_LESSON }}
+          FRENCH_TOTAL_LESSONS: ${{ vars.FRENCH_TOTAL_LESSONS }}
+          FRENCH_HOURS_PER_LESSON: ${{ vars.FRENCH_HOURS_PER_LESSON }}
+          FRENCH_TARGET_DATE: ${{ vars.FRENCH_TARGET_DATE }}
+          FRENCH_AHEAD: ${{ vars.FRENCH_AHEAD }}
+          FRENCH_DAILY_CAP: ${{ vars.FRENCH_DAILY_CAP }}
+          DUOLINGO_TIME: ${{ vars.DUOLINGO_TIME }}
+          DUOLINGO_MINUTES: ${{ vars.DUOLINGO_MINUTES }}
+          PYTHON_ENABLED: ${{ vars.PYTHON_ENABLED }}
+          PYTHON_PLAN: ${{ vars.PYTHON_PLAN }}
+          PYTHON_DAILY_CAP: ${{ vars.PYTHON_DAILY_CAP }}
+          PYTHON_AHEAD: ${{ vars.PYTHON_AHEAD }}
